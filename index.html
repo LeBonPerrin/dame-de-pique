@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dame de pique – scores</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dame de pique">
+<meta name="theme-color" content="#0f4a37">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: convivial, clair, rapide entre deux plis
+   IDEA: un tapis de jeu avec une carte de score posée dessus
+   PICTURE: la manche en cours comme une grande carte blanche, résultat en gros
+   COLOUR and TYPE: tapis vert feutre, carte ivoire, rouge cœur, noir pique · Fraunces + Figtree
+   LAYOUT: bandeau tapis, carte de saisie, classement en barres, historique */
+:root{color-scheme:light dark;--felt:light-dark(#0f4a37,#0a2c22);--felt2:light-dark(#0b3a2b,#071f18);--card:light-dark(#fffdf7,#1b1f1d);--ink:light-dark(#16130f,#f2efe6);--mute:light-dark(#6b665c,#a7a294);--line:light-dark(#e6e0d2,#33393a);--red:light-dark(#c8102e,#ff5a6e);--gold:#e9c46a;--on:#f6f1e3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:#0f4a37}
+body{margin:0;background:var(--felt);color:var(--on);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:Fraunces,Georgia,serif;line-height:1.05;text-wrap:balance;margin:0}
+.wrap{max-width:1000px;margin:0 auto;padding:max(clamp(18px,4vw,40px),calc(env(safe-area-inset-top) + 10px)) max(4vw,14px,env(safe-area-inset-right)) max(clamp(18px,4vw,40px),calc(env(safe-area-inset-bottom) + 10px)) max(4vw,14px,env(safe-area-inset-left))}
+.sheet{background:var(--card);color:var(--ink);border-radius:18px;box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 18px 40px -18px rgba(0,0,0,.6);padding:clamp(16px,3vw,28px);margin-top:18px}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,7vw,50px);font-weight:800;display:flex;gap:12px;align-items:center}
+.suit{width:.9em;height:.9em;flex:none}
+.seg{display:inline-flex;background:var(--felt2);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;color:var(--on);font-weight:700;min-width:96px}
+.seg button[aria-pressed=true]{background:var(--on);color:#0f4a37}
+.sub{color:#cfe3d8;margin:8px 0 0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.chip{display:flex;align-items:center;gap:4px;background:var(--felt2);border-radius:12px;padding:4px 4px 4px 10px}
+.chip input{background:transparent;border:0;color:var(--on);width:9ch;min-height:36px}
+.chip button{border:0;color:#cfe3d8;min-height:36px;padding:0 8px}
+.addp{border:1px dashed #7fb39c;color:var(--on)}
+.segs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg.np button{min-width:48px}
+.seg .lb{align-self:center;color:#cfe3d8;font-size:14px;padding:0 6px 0 8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1><svg class="suit" viewBox="0 0 100 100" aria-hidden="true"><path fill="#f6f1e3" d="M50 6C38 26 10 38 10 60c0 14 11 22 22 22 7 0 12-3 15-7-2 9-6 15-13 19h32c-7-4-11-10-13-19 3 4 8 7 15 7 11 0 22-8 22-22C90 38 62 26 50 6z"/></svg>Dame de pique</h1>
+    <p class="sub" id="hint"></p>
+  </div>
+  <div class="segs">
+  <div class="seg np" role="group" aria-label="Nombre de joueurs">
+    <span class="lb">Joueurs</span>
+    <button data-np="3">3</button><button data-np="4">4</button><button data-np="5">5</button><button data-np="6">6</button>
+  </div>
+  <div class="seg" role="group" aria-label="Jeu de cartes">
+    <button id="d52" aria-pressed="true">52 cartes</button>
+    <button id="d36" aria-pressed="false">36 cartes</button>
+  </div>
+  </div>
+</header>
+<div class="chips" id="players"></div>
+
+<style>
+.hand{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px}
+.hhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.hhead h2{font-size:26px}
+.pass{font-size:14px;color:var(--mute)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step{display:flex;align-items:center;gap:2px}
+.step button{width:44px;padding:0;font-size:22px;line-height:1}
+.step output{width:3.4ch;text-align:center;font-weight:700;font-size:20px;color:var(--red)}
+.tok{display:flex;gap:6px}
+.tok button{width:44px;padding:0;font-family:Fraunces,serif;font-weight:800;font-size:17px;color:var(--mute)}
+.tok button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tok .jk[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.res{background:var(--felt);color:var(--on);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.res .lab{font-size:14px;color:#cfe3d8}
+.res ol{list-style:none;margin:0;padding:0}
+.res li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.res li b{font-family:Fraunces,serif;font-size:24px;white-space:nowrap}
+.state{font-size:14px;min-height:2.6em;color:var(--gold)}
+.state.ok{color:#9fe0bd}
+.go{background:var(--gold);color:#1d1606;border:0;font-weight:700;margin-top:auto}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.moon{background:var(--red);color:#fff;border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px}
+.mode{display:flex;gap:6px;margin-bottom:10px}
+.mode button{flex:1;font-weight:600;color:var(--mute)}
+.mode button[aria-pressed=true]{background:var(--felt);border-color:var(--felt);color:var(--on)}
+.man{width:7.5em;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 10px;text-align:right;font-weight:700}
+.mg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 0 2px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.mg span{width:100%}
+.mg button{font-weight:600}
+.mg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.note{font-size:14px;color:var(--mute);margin:0 0 6px}
+@media(max-width:700px){.hand{grid-template-columns:1fr}}
+@media(max-width:400px){.tok button,.step button{width:40px}}
+</style>
+<section class="sheet" aria-labelledby="ht">
+  <div class="hand">
+    <div>
+      <div class="hhead"><h2 id="ht">Manche 1</h2><span class="pass" id="pass"></span></div>
+      <div class="mode" role="group" aria-label="Mode de saisie"><button id="mCards" aria-pressed="true">Par les cartes</button><button id="mPts" aria-pressed="false">Points à la main</button></div>
+      <div class="pass" id="colhead" style="display:flex;justify-content:flex-end;gap:10px;padding-bottom:4px"><span style="width:142px;text-align:center">Cœurs</span><span id="tokhead">Dame</span></div>
+      <div id="rows"></div>
+    </div>
+    <div class="res">
+      <span class="lab">Points de cette manche</span>
+      <ol id="prev"></ol>
+      <div class="state" id="state"></div>
+      <button class="go" id="go" disabled>Valider la manche</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.stand h2,.hist h2{font-size:26px;margin-bottom:12px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;padding:7px 0}
+.bar .t{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--ink);border-radius:7px;transition:width .4s}
+.bar.lead .t i{background:#1f8a5b}.bar.lead .n::after{content:" ★";color:#1f8a5b}
+.bar.over .t i{background:var(--red)}
+.bar .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar b{text-align:right;font-family:Fraunces,serif;font-size:20px}
+.win{background:var(--gold);color:#1d1606;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.win button{border-color:#1d1606}
+.lim{color:var(--mute);font-size:14px;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td small{color:var(--mute);display:block;font-size:13px}
+tfoot td{font-weight:700;font-family:Fraunces,serif;font-size:18px;border-bottom:0}
+.scroll{overflow-x:auto}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.empty{color:var(--mute);margin:0}
+</style>
+<section class="sheet stand" aria-labelledby="st">
+  <h2 id="st">Classement</h2>
+  <div id="win"></div>
+  <div id="bars"></div>
+  <p class="lim" id="lim"></p>
+</section>
+<section class="sheet hist" aria-labelledby="hi">
+  <h2 id="hi">Historique des manches</h2>
+  <div class="scroll" id="table"></div>
+  <div class="acts">
+    <button id="undo">Annuler la dernière manche</button>
+    <button id="reset">Nouvelle partie</button>
+  </div>
+</section>
+
+<style>
+details{margin-top:18px;background:var(--felt2);border-radius:16px;padding:6px 16px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:6px 0 16px}
+.cfg label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#cfe3d8}
+.cfg input,.cfg select{min-height:44px;border-radius:10px;border:1px solid #2f6b54;background:var(--felt);color:var(--on);padding:0 10px}
+.cfg .ck{flex-direction:row;align-items:center;gap:10px}
+.cfg .ck input{width:22px;min-height:22px}
+.rules{font-size:14px;color:#cfe3d8;margin:0 0 14px;padding-left:18px}
+</style>
+<details>
+  <summary>Règles et réglages</summary>
+  <div class="cfg">
+    <label>Fin de partie à (points)<input id="cLim" type="number" min="10" step="5"></label>
+    <label>Valeur d'un cœur<input id="cH" type="number" min="0" step="1"></label>
+    <label>Valeur de la dame de pique<input id="cQ" type="number" min="0" step="1"></label>
+    <label>Petit chelem (tous les cœurs + la dame)<select id="cM">
+      <option value="others">Les autres prennent tout</option>
+      <option value="self">Le joueur retire le total</option>
+      <option value="off">Pas de petit chelem</option></select></label>
+    <label>Grand chelem (tous les plis)<select id="cG">
+      <option value="both">Le joueur retire, les autres prennent</option>
+      <option value="others">Les autres prennent le multiple</option>
+      <option value="self">Le joueur retire le multiple</option>
+      <option value="off">Pas de grand chelem</option></select></label>
+    <label>Multiple du grand chelem (× points de la manche)<input id="cX" type="number" min="1" step="1"></label>
+    <label class="ck"><input id="cJ" type="checkbox">Valet de carreau : −10 points</label>
+  </div>
+  <ul class="rules" id="rules"></ul>
+</details>
+</div>
+
+<style>
+.crash{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:50;padding:20px}
+.crash[hidden]{display:none}
+.cbox{background:var(--card);color:var(--ink);border-radius:22px;padding:30px 24px 24px;text-align:center;max-width:420px;width:100%;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+.cname{position:relative;display:inline-block;font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(36px,10vw,56px);line-height:1.1;padding:4px 14px;margin:4px 0}
+.cname svg{position:absolute;left:-4%;top:-12%;width:108%;height:124%;overflow:visible}
+.cword{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(44px,13vw,76px);color:var(--red);letter-spacing:.04em;margin:10px 0 20px;animation:shake .5s .3s}
+.cbox button{background:var(--ink);color:var(--card);border:0;font-weight:700;min-width:140px}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px) rotate(-3deg)}40%{transform:translateX(8px) rotate(3deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+</style>
+<div class="crash" id="crash" hidden role="alertdialog" aria-modal="true" aria-label="Crash">
+  <div class="cbox"><div id="cnames"></div><div class="cword">CRASH !</div><button id="cok">OK</button></div>
+</div>
+
+<script>
+{
+const DECK={52:{hearts:13,cards:'2 à As',rm:{3:'retirer le 2♣',4:'',5:'retirer 2♣ et 2♦',6:'retirer 2♣, 2♦, 3♣ et 3♦'},rmN:{3:1,4:0,5:2,6:4}},
+            36:{hearts:9,cards:'6 à As',rm:{3:'',4:'',5:'retirer le 6♣',6:''},rmN:{3:0,4:0,5:1,6:0}}};
+const cpp=()=>(S.deck-(DECK[S.deck].rmN[n()]||0))/n();
+const xch=()=>cpp()>=10?3:2;
+const DEF={deck:52,players:['Anne','Marc','Léa','Tom'],rounds:[],cfg:{limit:100,hv:1,qv:13,moon:'others',jack:false,mega:'both',megaX:1},cur:null};
+let S;
+try{S=JSON.parse(localStorage.getItem('ddp-v1'))}catch(e){}
+if(!S||!Array.isArray(S.players))S=structuredClone(DEF);
+S.cfg=Object.assign({},DEF.cfg,S.cfg||{});
+if(!S.cfg.v2){S.cfg.mega='both';S.cfg.megaX=1;S.cfg.v2=1}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{try{localStorage.setItem('ddp-v1',JSON.stringify(S))}catch(e){}};
+const n=()=>S.players.length;
+const blank=()=>({h:Array(n()).fill(0),q:-1,j:-1,mega:-1});
+if(!S.cur||S.cur.h.length!==n())S.cur=blank();
+if(S.mode!=='pts')S.mode='cards';
+const blankMan=()=>Array(n()).fill('');
+if(!Array.isArray(S.man)||S.man.length!==n())S.man=blankMan();
+const manPts=()=>S.man.map(v=>Math.round(+v||0));
+const hearts=()=>DECK[S.deck].hearts;
+const total=()=>hearts()*S.cfg.hv+S.cfg.qv;
+const totals=()=>S.players.map((_,i)=>S.rounds.reduce((a,r)=>a+(r.pts[i]||0),0));
+const passDir=k=>{const d=n()===4?['à gauche','à droite','en face','pas d’échange']:['à gauche','à droite','pas d’échange'];return d[k%d.length]};
+
+function compute(c){
+  const sum=c.h.reduce((a,b)=>a+b,0),H=hearts();
+  const mg=S.cfg.mega!=='off'?(c.mega??-1):-1;
+  if(mg>=0){const T=total()*S.cfg.megaX;
+    let pts=c.h.map((_,i)=>S.cfg.mega==='others'?(i===mg?0:T):S.cfg.mega==='both'?(i===mg?-T:T):(i===mg?-T:0));
+    if(S.cfg.jack)pts=pts.map((p,i)=>i===mg?p-10:p);
+    return{ok:true,msg:'',pts,moon:-1,mega:mg};}
+  let msg='',ok=false,moon=-1;
+  if(sum<H)msg=`Encore ${H-sum} cœur${H-sum>1?'s':''} à attribuer (${sum}/${H}).`;
+  else if(sum>H)msg=`Trop de cœurs : ${sum}/${H}.`;
+  else if(c.q<0)msg='Qui a pris la dame de pique ?';
+  else if(S.cfg.jack&&c.j<0)msg='Qui a pris le valet de carreau ?';
+  else{ok=true;msg='Tout est juste, la manche peut être validée.'}
+  let pts=c.h.map((h,i)=>h*S.cfg.hv+(c.q===i?S.cfg.qv:0));
+  if(ok&&S.cfg.moon!=='off'){moon=c.h.findIndex((h,i)=>h===H&&c.q===i);
+    if(moon>=0)pts=pts.map((_,i)=>S.cfg.moon==='others'?(i===moon?0:total()):(i===moon?-total():0));}
+  if(S.cfg.jack)pts=pts.map((p,i)=>c.j===i?p-10:p);
+  return{ok,msg,pts,moon,mega:-1};
+}
+
+function renderPlayers(){
+  $('players').innerHTML=S.players.map((p,i)=>`<span class="chip"><input data-i="${i}" value="${esc(p)}" aria-label="Nom du joueur ${i+1}" maxlength="14">${n()>3?`<button data-del="${i}" aria-label="Retirer ${esc(p)}">✕</button>`:''}</span>`).join('')+(n()<6?'<button class="addp" id="addp">+ Joueur</button>':'');
+  const d=DECK[S.deck],rm=d.rm[n()];
+  $('hint').textContent=`${n()} joueurs · ${S.deck} cartes (${d.cards})${rm?' — '+rm:''} · ${cpp()} cartes chacun · ${d.hearts} cœurs · ${total()} points par manche`;
+  document.querySelectorAll('[data-np]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.np===n()));
+  $('d52').setAttribute('aria-pressed',S.deck===52);$('d36').setAttribute('aria-pressed',S.deck===36);
+}
+function renderHand(){
+  const c=S.cur,r=compute(c),pm=S.mode==='pts';
+  $('ht').textContent='Manche '+(S.rounds.length+1);
+  $('pass').textContent='Échange de '+xch()+' cartes : '+passDir(S.rounds.length);
+  $('mCards').setAttribute('aria-pressed',!pm);$('mPts').setAttribute('aria-pressed',pm);
+  $('colhead').style.display=pm?'none':'flex';
+  if(pm){
+    const mp=manPts();
+    $('rows').innerHTML=`<p class="note">Entre les points de chaque joueur — par exemple les totaux d’une partie déjà commencée. Les valeurs négatives sont acceptées.</p>`+
+      S.players.map((p,i)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><label class="nm" for="man${i}">${esc(p)}</label><input class="man" id="man${i}" data-v="${i}" type="number" inputmode="numeric" step="1" placeholder="0" value="${esc(S.man[i])}"></div>`).join('');
+    $('prev').innerHTML=S.players.map((p,i)=>`<li><span>${esc(p)}</span><b>${mp[i]>0?'+':''}${mp[i]}</b></li>`).join('');
+    $('state').className='state ok';$('state').textContent='Saisie libre, sans contrôle des cartes.';
+    $('go').disabled=over()>=0||mp.every(x=>x===0);
+    return;
+  }
+  $('tokhead').textContent=S.cfg.jack?'Dame · Valet':'Dame';
+  $('rows').innerHTML=S.players.map((p,i)=>`<div class="row"><span class="nm">${esc(p)}</span>
+    <span class="step"><button data-m="${i}" aria-label="Un cœur de moins pour ${esc(p)}">−</button><output>${c.h[i]}</output><button data-p="${i}" aria-label="Un cœur de plus pour ${esc(p)}">+</button></span>
+    <span class="tok"><button data-q="${i}" aria-pressed="${c.q===i}" aria-label="${esc(p)} a la dame de pique">D♠</button>${S.cfg.jack?`<button class="jk" data-j="${i}" aria-pressed="${c.j===i}" aria-label="${esc(p)} a le valet de carreau">V♦</button>`:''}</span></div>`).join('');
+  $('prev').innerHTML=S.players.map((p,i)=>`<li><span>${esc(p)}</span><b>${r.pts[i]>0?'+':''}${r.pts[i]}</b></li>`).join('');
+  $('state').className='state'+(r.ok?' ok':'');
+  if(S.cfg.mega!=='off')$('rows').innerHTML+=`<div class="mg"><span>Grand chelem — tous les plis :</span>${S.players.map((p,i)=>`<button data-mg="${i}" aria-pressed="${(c.mega??-1)===i}">${esc(p)}</button>`).join('')}</div>`;
+  $('state').innerHTML=r.mega>=0?`<div class="moon">Grand chelem pour ${esc(S.players[r.mega])} !</div>`:r.moon>=0?`<div class="moon">Petit chelem pour ${esc(S.players[r.moon])} !</div>`:esc(r.msg);
+  $('go').disabled=!r.ok||over()>=0;
+}
+function over(){const t=totals();return t.some(x=>x>=S.cfg.limit)?t.indexOf(Math.min(...t)):-1}
+function renderStand(){
+  const t=totals(),min=Math.min(...t),w=over(),L=S.cfg.limit;
+  $('win').innerHTML=w>=0?`<div class="win"><span>Partie terminée — ${esc(S.players.filter((_,i)=>t[i]===min).join(' et '))} gagne avec ${min} points.</span><button data-reset>Rejouer</button></div>`:'';
+  const order=S.players.map((p,i)=>i).sort((a,b)=>t[a]-t[b]);
+  $('bars').innerHTML=order.map(i=>`<div class="bar${S.rounds.length&&t[i]===min?' lead':''}${t[i]>=L?' over':''}"><span class="n">${esc(S.players[i])}</span><span class="t"><i style="width:${Math.max(0,Math.min(100,t[i]/L*100))}%"></i></span><b>${t[i]}</b></div>`).join('');
+  $('lim').textContent=`Fin de partie dès qu’un joueur atteint ${L} points · le plus petit score gagne.`;
+}
+function renderTable(){
+  if(!S.rounds.length){$('table').innerHTML='<p class="empty">Aucune manche jouée pour l’instant.</p>';return}
+  const t=totals();
+  $('table').innerHTML=`<table><thead><tr><th>Manche</th>${S.players.map(p=>`<th>${esc(p)}</th>`).join('')}</tr></thead><tbody>${
+    S.rounds.map((r,k)=>`<tr><td>${k+1}<small>${r.man?'manuel':r.deck+' c.'}${r.mega>=0?' · grand chelem':r.moon>=0?' · petit chelem':''}</small></td>${S.players.map((_,i)=>`<td>${r.pts[i]??0}<small>${r.man?'&nbsp;':(r.h[i]??0)+'♥'}${r.q===i?' D♠':''}${r.j===i?' V♦':''}</small></td>`).join('')}</tr>`).join('')
+  }</tbody><tfoot><tr><td>Total</td>${t.map(x=>`<td>${x}</td>`).join('')}</tr></tfoot></table>`;
+}
+function renderCfg(){
+  $('cLim').value=S.cfg.limit;$('cH').value=S.cfg.hv;$('cQ').value=S.cfg.qv;$('cM').value=S.cfg.moon;$('cJ').checked=S.cfg.jack;$('cG').value=S.cfg.mega;$('cX').value=S.cfg.megaX;$('cX').disabled=S.cfg.mega==='off';
+  const H=hearts();
+  $('rules').innerHTML=[`Chaque cœur ramassé vaut ${S.cfg.hv} point, la dame de pique ${S.cfg.qv} points : ${total()} points par manche.`,
+    S.cfg.moon==='others'?`Petit chelem (les ${H} cœurs + la dame) : 0 pour le joueur, +${total()} pour chacun des autres.`:S.cfg.moon==='self'?`Petit chelem : le joueur retire ${total()} points, les autres marquent 0.`:'Pas de petit chelem.',
+    S.cfg.mega==='both'?`Grand chelem (le joueur prend tous les plis) : −${total()*S.cfg.megaX} pour le joueur, +${total()*S.cfg.megaX} pour chacun des autres. Les scores peuvent devenir négatifs.`:S.cfg.mega==='others'?`Grand chelem (tous les plis) : 0 pour le joueur, +${total()*S.cfg.megaX} pour chacun des autres.`:S.cfg.mega==='self'?`Grand chelem (tous les plis) : le joueur retire ${total()*S.cfg.megaX} points, les autres marquent 0.`:'Pas de grand chelem.',
+    `${n()} joueurs avec ${S.deck} cartes : ${cpp()} cartes chacun${DECK[S.deck].rm[n()]?' ('+DECK[S.deck].rm[n()]+')':''}.`,
+    `Échange de ${xch()} cartes avant chaque manche, selon le sens indiqué.`,'La partie s’arrête quand un joueur atteint la limite ; le plus petit total gagne.'].map(x=>`<li>${x}</li>`).join('');
+}
+function all(){renderPlayers();renderHand();renderStand();renderTable();renderCfg();save()}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,c=S.cur;
+  if(b.id==='cok'){$('crash').hidden=true;return}
+  if(d.p!==undefined){c.mega=-1;const s=c.h.reduce((a,x)=>a+x,0);if(s<hearts())c.h[+d.p]++;}
+  else if(d.m!==undefined){c.mega=-1;if(c.h[+d.m]>0)c.h[+d.m]--;}
+  else if(d.q!==undefined){c.mega=-1;c.q=c.q===+d.q?-1:+d.q;}
+  else if(d.j!==undefined){c.mega=-1;c.j=c.j===+d.j?-1:+d.j;}
+  else if(d.mg!==undefined){const i=+d.mg;
+    if((c.mega??-1)===i)S.cur=blank();
+    else{S.cur={h:c.h.map((_,k)=>k===i?hearts():0),q:i,j:S.cfg.jack?i:-1,mega:i};}}
+  else if(d.del!==undefined){if(S.rounds.length&&!askOnce(b,'Retirer ce joueur efface son historique ? Touchez encore'))return;
+    const i=+d.del;S.players.splice(i,1);S.man.splice(i,1);S.rounds.forEach(r=>{r.pts.splice(i,1);r.h.splice(i,1);if(r.q===i)r.q=-1;else if(r.q>i)r.q--;if(r.j===i)r.j=-1;else if(r.j>i)r.j--;});S.cur=blank();}
+  else if(d.np!==undefined){const k=+d.np;if(k===n())return;
+    if(k<n()&&S.rounds.length&&!askOnce(b,'Sûr ?'))return;
+    while(n()<k){S.players.push('Joueur '+(n()+1));S.man.push('');S.rounds.forEach(r=>{r.pts.push(0);r.h.push(0)});}
+    while(n()>k){const i=n()-1;S.players.pop();S.man.pop();S.rounds.forEach(r=>{r.pts.pop();r.h.pop();if(r.q===i)r.q=-1;if(r.j===i)r.j=-1;});}
+    S.cur=blank();}
+  else if(b.id==='addp'){S.players.push('Joueur '+(n()+1));S.man.push('');S.rounds.forEach(r=>{r.pts.push(0);r.h.push(0)});S.cur=blank();}
+  else if(b.id==='d52'||b.id==='d36'){S.deck=b.id==='d52'?52:36;S.cur=blank();}
+  else if(b.id==='mCards'||b.id==='mPts'){S.mode=b.id==='mPts'?'pts':'cards';}
+  else if(b.id==='go'){const before=totals();
+    if(S.mode==='pts'){const p=manPts();if(p.every(x=>x===0))return;S.rounds.push({h:Array(n()).fill(0),q:-1,j:-1,pts:p,moon:-1,deck:S.deck,man:true});S.man=blankMan();S.mode='cards';}
+    else{const r=compute(c);if(!r.ok)return;S.rounds.push({h:[...c.h],q:c.q,j:c.j,pts:r.pts,moon:r.moon,mega:r.mega,deck:S.deck});S.cur=blank();}
+    crashCheck(before);}
+  else if(b.id==='undo'){const r=S.rounds.pop();if(r){if(r.man){S.mode='pts';S.man=r.pts.map(String)}else{S.mode='cards';S.cur={h:r.h,q:r.q,j:r.j,mega:r.mega??-1}}}}
+  else if(b.id==='reset'||d.reset!==undefined){if(S.rounds.length&&over()<0&&!askOnce(b,'Effacer toutes les manches ? Touchez encore'))return;S.rounds=[];S.cur=blank();S.man=blankMan();}
+  else return;
+  all();
+});
+function crashCheck(before){const L=S.cfg.limit,t=totals();
+  const ids=S.players.map((_,i)=>i).filter(i=>(before[i]||0)<L&&t[i]>=L);if(!ids.length)return;
+  $('cnames').innerHTML=ids.map(i=>`<div><span class="cname">${esc(S.players[i])}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 6L96 94M96 6L4 94" stroke="#e01e37" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/></svg></span></div>`).join('');
+  $('crash').hidden=false;$('cok').focus();}
+function askOnce(b,txt){if(b.dataset.armed){return true}const o=b.textContent;b.dataset.armed=1;b.textContent=txt;setTimeout(()=>{delete b.dataset.armed;b.textContent=o},3000);return false}
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.v!==undefined){S.man[+t.dataset.v]=t.value;const mp=manPts();
+    $('prev').innerHTML=S.players.map((p,i)=>`<li><span>${esc(p)}</span><b>${mp[i]>0?'+':''}${mp[i]}</b></li>`).join('');
+    $('go').disabled=over()>=0||mp.every(x=>x===0);save();return}
+  if(t.dataset.i!==undefined){S.players[+t.dataset.i]=t.value||('Joueur '+(+t.dataset.i+1));renderHand();renderStand();renderTable();save();return}
+  if(t.id==='cLim')S.cfg.limit=Math.max(10,+t.value||100);
+  else if(t.id==='cH')S.cfg.hv=Math.max(0,+t.value||0);
+  else if(t.id==='cQ')S.cfg.qv=Math.max(0,+t.value||0);
+  else if(t.id==='cM')S.cfg.moon=t.value;
+  else if(t.id==='cJ'){S.cfg.jack=t.checked;S.cur.j=-1;S.cur.mega=-1}
+  else if(t.id==='cG'){S.cfg.mega=t.value;S.cur.mega=-1}
+  else if(t.id==='cX')S.cfg.megaX=Math.max(1,Math.round(+t.value)||2);
+  else return;
+  renderPlayers();renderHand();renderStand();renderCfg();save();
+});
+all();
+}
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
